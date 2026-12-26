@@ -5,14 +5,15 @@ import { getUndeliveredMessages } from './db/messages-out.js';
 import { getPendingMessages } from './db/messages-in.js';
 import type { MessageInRow } from './db/messages-in.js';
 import { MockProvider } from './providers/mock.js';
-import { runPollLoop } from './poll-loop.js';
+import { startTrackedLoop, stopTrackedLoops } from './test-loop-guard.js';
 import { isUploadTraceCommand } from './upload-trace.js';
 
 beforeEach(() => {
   initTestSessionDb();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await stopTrackedLoops();
   closeSessionDb();
 });
 
@@ -65,14 +66,8 @@ describe('poll loop — /upload-trace command', () => {
   });
 });
 
-async function runPollLoopWithTimeout(provider: MockProvider, signal: AbortSignal, timeoutMs: number): Promise<void> {
-  return Promise.race([
-    runPollLoop({ provider, providerName: 'mock', cwd: '/tmp' }),
-    new Promise<void>((_, reject) => {
-      signal.addEventListener('abort', () => reject(new Error('aborted')));
-    }),
-    new Promise<void>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
-  ]);
+function runPollLoopWithTimeout(provider: MockProvider, signal: AbortSignal, timeoutMs: number): Promise<void> {
+  return startTrackedLoop(provider, signal, timeoutMs);
 }
 
 async function waitFor(condition: () => boolean, timeoutMs: number): Promise<void> {
