@@ -1,8 +1,18 @@
 name: CI
 
 on:
+  # alex #37: every PR (any base) and every branch push gets a verdict.
   pull_request:
-    branches: [main]
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+# One run per ref; a newer push cancels the older run (keeps minutes low).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ci:
